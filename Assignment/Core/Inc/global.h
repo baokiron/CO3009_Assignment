@@ -17,7 +17,7 @@
 #define DEFAULT_TIME_GREEN      3
 #define DEFAULT_TIME_AMBER      2
 
-/* Limits for tuning mode (seconds). Constraint: RED = GREEN + AMBER.       */
+/* Limits for tuning mode (seconds). Constraint: RED >= GREEN + AMBER (phan du = ca hai duong cung do).       */
 #define MIN_TIME                1
 #define MAX_TIME                99
 
@@ -42,6 +42,7 @@ typedef enum {
     AUTO_INIT = 0,
     AUTO_RED1_GREEN2,
     AUTO_RED1_AMBER2,
+    AUTO_ALL_RED,           /* ca hai duong do: RED - (GREEN + AMBER) giay */
     AUTO_GREEN1_RED2,
     AUTO_AMBER1_RED2,
 
