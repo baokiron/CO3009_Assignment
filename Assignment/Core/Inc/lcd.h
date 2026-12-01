@@ -9,6 +9,7 @@ void lcd_clear(void);
 void lcd_set_cursor(uint8_t row, uint8_t col);
 void lcd_print(const char *str);
 void lcd_print_int(int32_t value);
-void lcd_env_task(void);   
+void lcd_env_task(void);
+uint8_t lcd_consume_reinit(void);
 
 #endif 
