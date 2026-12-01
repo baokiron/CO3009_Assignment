@@ -55,7 +55,7 @@ static uint8_t lcd_send_byte(uint8_t value, uint8_t rs)
 
 static uint8_t lcd_probe(void)
 {
-    /* PCF8574: 0x20..0x27, PCF8574A: 0x38..0x3F (bo 0x38 vi la DHT20) */
+    
     static const uint8_t cand[] = { 0x21, 0x27, 0x20, 0x22, 0x23, 0x24, 0x25, 0x26,
                                     0x3F, 0x3E, 0x3D, 0x3C, 0x3B, 0x3A, 0x39 };
     for (uint8_t i = 0; i < sizeof cand; i++) {
@@ -94,13 +94,13 @@ uint8_t lcd_consume_reinit(void)
 void lcd_clear(void)
 {
     if (lcd_send_byte(0x01, 0)) {
-        lcd_wait_ms(2);                  /* lenh clear can ~1.5 ms; chi goi o cac state INIT */
+        lcd_wait_ms(2);                  
     }
 }
 
 void lcd_set_cursor(uint8_t row, uint8_t col)
 {
-    static const uint8_t base[4] = { 0x00, 0x40, 0x14, 0x54 };   /* LCD 20x4 */
+    static const uint8_t base[4] = { 0x00, 0x40, 0x14, 0x54 };   
     if (row > 3)  row = 3;
     if (col > 19) col = 19;
     lcd_send_byte((uint8_t)(0x80 | (base[row] + col)), 0);
