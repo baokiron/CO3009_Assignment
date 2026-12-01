@@ -3,9 +3,9 @@
 
 static const uint8_t SIG[4][2] = {
     [LIGHT_OFF]   = {0, 0},   /* <- sua theo bang do */
-    [LIGHT_RED]   = {0, 1},   /* <- sua theo bang do */
+    [LIGHT_RED]   = {1, 1},   /* <- sua theo bang do */
     [LIGHT_GREEN] = {1, 0},   /* <- sua theo bang do */
-    [LIGHT_AMBER] = {1, 1},   /* <- sua theo bang do */
+    [LIGHT_AMBER] = {0, 1},   /* <- sua theo bang do */
 };
 
 
