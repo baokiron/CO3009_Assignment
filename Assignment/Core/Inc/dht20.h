@@ -5,6 +5,8 @@
 
 #include <stdint.h>
 
+extern uint8_t dht20_valid;   /* 1 sau lan doc thanh cong dau tien */
+
 void    dht20_init(void);
 uint8_t dht20_trigger(void); 
 uint8_t dht20_read(void);    
