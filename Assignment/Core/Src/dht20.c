@@ -23,7 +23,7 @@ static uint8_t dht20_crc8(const uint8_t *d, uint8_t n)
     return crc;
 }
 
-/* Goi MOT LAN truoc khi chay scheduler (dung HAL_Delay duoc phep o day). */
+
 void dht20_init(void)
 {
     uint8_t cmd = 0x71;
@@ -68,12 +68,12 @@ uint8_t dht20_read(void)
     return 1;
 }
 
-static void dht20_collect(void)                          /* task one-shot */
+static void dht20_collect(void)                          
 {
     dht20_read();
 }
 
-void dht20_task(void)                                    /* chu ky ~2 s */
+void dht20_task(void)                                   
 {
     if (dht20_trigger()) {
         SCH_Add_Task(dht20_collect, MS_TO_TICKS(100), 0);
