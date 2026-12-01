@@ -63,6 +63,7 @@ uint8_t dht20_read(void)
     traw = ((uint32_t)(b[3] & 0x0F) << 16) | ((uint32_t)b[4] << 8) | (uint32_t)b[5];
 
     dht20_humidity    = (float)hraw * 100.0f / 1048576.0f;
+    dht20_humidity    = (float)hraw * 100.0f / 1048576.0f;            
     dht20_temperature = (float)traw * 200.0f / 1048576.0f - 50.0f;
     dht20_valid = 1;
     return 1;

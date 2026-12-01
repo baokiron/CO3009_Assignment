@@ -19,14 +19,41 @@ static void auto_print_two_digits(uint8_t val)
     lcd_print_int((int32_t)val);
 }
 
-/* Countdown chuyển lên hàng 0, đúng 16 ký tự, bỏ chữ 's' */
+static LightColor color_r1 = LIGHT_RED;
+static LightColor color_r2 = LIGHT_RED;
+
+static char auto_color_letter(LightColor c)
+{
+    switch (c) {
+    case LIGHT_RED:   return 'R';
+    case LIGHT_GREEN: return 'G';
+    case LIGHT_AMBER: return 'A';
+    default:          return '-';
+    }
+}
+
+/* Hang 0, dung 20 ky tu: "AUTO R1: R05 R2: G03" */
 static void auto_update_lcd_countdown(void)
 {
+    char line[2] = { 0, 0 };
+
+    (void)lcd_consume_reinit();
     lcd_set_cursor(0U, 0U);
-    lcd_print("AUTO R1:");
+    lcd_print("AUTO 1:");
+    line[0] = auto_color_letter(color_r1);
+    lcd_print(line);
     auto_print_two_digits(countdown_r1);
-    lcd_print(" R2:");
+    lcd_print(" 2:");
+    line[0] = auto_color_letter(color_r2);
+    lcd_print(line);
     auto_print_two_digits(countdown_r2);
+}
+
+/* Thoi gian ca hai duong cung do = RED - (GREEN + AMBER), >= 0 */
+static uint8_t auto_extra_red(void)
+{
+    uint8_t ga = (uint8_t)(time_green + time_amber);
+    return (time_red > ga) ? (uint8_t)(time_red - ga) : 0U;
 }
 
 static void auto_enter_state(SystemState next_state, LightColor c1, LightColor c2,
@@ -42,6 +69,8 @@ static void auto_enter_state(SystemState next_state, LightColor c1, LightColor c
     }
 
     setTimer(TIMER_AUTO_LIGHT, MS_TO_TICKS((uint32_t)duration_sec * 1000U));
+    color_r1 = c1;
+    color_r2 = c2;
     countdown_r1 = cd1;
     countdown_r2 = cd2;
     auto_update_lcd_countdown();
@@ -101,7 +130,7 @@ void fsm_automatic_run(void)
         auto_handle_countdown();
         if (timer_flag[TIMER_AUTO_LIGHT] == 1U) {
             auto_enter_state(AUTO_RED1_AMBER2, LIGHT_RED, LIGHT_AMBER,
-                             time_amber, time_amber, time_amber);
+                             time_amber, (uint8_t)(time_amber + auto_extra_red()), time_amber);
         }
         break;
 
@@ -111,8 +140,25 @@ void fsm_automatic_run(void)
         }
         auto_handle_countdown();
         if (timer_flag[TIMER_AUTO_LIGHT] == 1U) {
+            uint8_t e = auto_extra_red();
+            if (e > 0U) {                       /* ca hai duong cung do e giay */
+                auto_enter_state(AUTO_ALL_RED, LIGHT_RED, LIGHT_RED,
+                                 e, e, time_red);
+            } else {
+                auto_enter_state(AUTO_GREEN1_RED2, LIGHT_GREEN, LIGHT_RED,
+                                 time_green, time_green, (uint8_t)(time_green + time_amber));
+            }
+        }
+        break;
+
+    case AUTO_ALL_RED:
+        if (auto_check_mode_switch()) {
+            return;
+        }
+        auto_handle_countdown();
+        if (timer_flag[TIMER_AUTO_LIGHT] == 1U) {
             auto_enter_state(AUTO_GREEN1_RED2, LIGHT_GREEN, LIGHT_RED,
-                             time_green, time_green, time_red);
+                             time_green, time_green, (uint8_t)(time_green + time_amber));
         }
         break;
 

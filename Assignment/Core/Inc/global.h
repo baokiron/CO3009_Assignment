@@ -17,7 +17,7 @@
 #define DEFAULT_TIME_GREEN      3
 #define DEFAULT_TIME_AMBER      2
 
-/* Limits for tuning mode (seconds). Constraint: RED = GREEN + AMBER.       */
+/* Limits for tuning mode (seconds). Constraint: RED >= GREEN + AMBER (phan du = ca hai duong cung do).       */
 #define MIN_TIME                1
 #define MAX_TIME                99
 
@@ -42,6 +42,7 @@ typedef enum {
     AUTO_INIT = 0,
     AUTO_RED1_GREEN2,
     AUTO_RED1_AMBER2,
+    AUTO_ALL_RED,           /* ca hai duong do: RED - (GREEN + AMBER) giay */
     AUTO_GREEN1_RED2,
     AUTO_AMBER1_RED2,
 
@@ -73,10 +74,10 @@ extern float dht20_temperature;     /* degrees Celsius                       */
 extern float dht20_humidity;        /* percent RH                            */
 
 
-#define BTN_MODE        0   /* switch mode: AUTO -> MANUAL -> TUNING -> AUTO  */
-#define BTN_NEXT        1   /* manual: next state / tuning: select light      */
-#define BTN_INC         2   /* tuning: increase duration                      */
-#define BTN_CONFIRM     3   /* tuning: confirm value                          */
+#define BTN_MODE        0   /* switch mode: AUTO -> MANUAL -> TUNING -> AUTO       */
+#define BTN_NEXT        1   /* manual: next state / tuning: save + next light      */
+#define BTN_INC         2   /* tuning: increase duration (+1)                      */
+#define BTN_DEC         3   /* tuning: decrease duration (-1)                      */
 
 
 void global_init(void);     /* sets defaults for mode, status, time_*         */
