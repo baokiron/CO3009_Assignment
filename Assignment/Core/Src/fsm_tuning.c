@@ -25,7 +25,7 @@ static uint8_t tune_is_valid(void)
     for (uint8_t i = 0; i < 3; i++) {
         if (draft[i] < MIN_TIME || draft[i] > MAX_TIME) return 0;
     }
-    return (draft[IDX_RED] == draft[IDX_GREEN] + draft[IDX_AMBER]);
+    return (draft[IDX_RED] >= draft[IDX_GREEN] + draft[IDX_AMBER]);   /* phan du: ca hai duong cung do */
 }
 
 static void tune_flush_buttons(void)     
@@ -47,7 +47,7 @@ static void tune_draw(void)
     uint8_t idx = (uint8_t)(status - TUNE_RED);
 
     lcd_set_cursor(0, 0);
-    lcd_print("TUNE ");  lcd_print(NAME[idx]);  lcd_print(" ");
+    lcd_print("TUNING ");  lcd_print(NAME[idx]);  lcd_print(" ");
     tune_print2(draft[idx]);  lcd_print("s  ");
 
     lcd_set_cursor(1, 0);
@@ -74,16 +74,22 @@ static void tune_handle(void)
 {
     uint8_t idx = (uint8_t)(status - TUNE_RED);
 
+    if (lcd_consume_reinit()) redraw = 1;                /* LCD vua init lai */
     if (isButtonPressed(BTN_MODE)) {                     /* sang AUTO, bo ban nhap chua xac nhan */
         clearTimer(TMR_TUNE);
         mode   = MODE_AUTO;
         status = AUTO_INIT;
         return;
     }
-    if (isButtonPressed(TUNE_BTN_SELECT)) {              /* luu gia tri roi sang den ke tiep */
+    if (isButtonLongPressed(TUNE_BTN_SELECT)) {          /* giu ~2 s: xac nhan, luu ca 3 gia tri */
         feedback = tune_commit() ? "SAVE" : "ERR!";      /* ERR!: khong hop le, chua luu, draft giu nguyen */
         setTimer(TMR_TUNE, MS_TO_TICKS(FEEDBACK_MS));
+        redraw = 1;
+    }
+    if (isButtonPressed(TUNE_BTN_SELECT)) {              /* nhan ngan: chon den ke tiep (chua luu) */
+        feedback = "";
         status = (status == TUNE_AMBER) ? TUNE_RED : (SystemState)(status + 1);
+        idx = (uint8_t)(status - TUNE_RED);
         redraw = 1;
     }
     if (isButtonPressed(TUNE_BTN_UP)) {                  /* +1, vuot MAX thi ve MIN */
