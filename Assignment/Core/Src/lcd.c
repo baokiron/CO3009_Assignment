@@ -3,20 +3,23 @@
 #include "lcd.h"
 #include "global.h"
 #include "main.h"
+#include "dht20.h"
 #include <stdio.h>
 #include <stdlib.h>
 
 extern I2C_HandleTypeDef hi2c1;
 
 
-#define LCD_I2C_ADDR     (0x27 << 1)   
+static uint16_t lcd_addr = (0x21 << 1);   /* duoc ghi de boi lcd_probe() */
+#define LCD_I2C_ADDR     lcd_addr
 #define LCD_TIMEOUT_MS   5
 
 #define LCD_PIN_RS       0x01
 #define LCD_PIN_EN       0x04
 #define LCD_PIN_BL       0x08
 
-static uint8_t lcd_present = 0;         
+static uint8_t lcd_present = 0;
+static uint8_t lcd_reinit   = 0;
 static void lcd_wait_ms(uint32_t ms)
 {
     uint32_t t0 = HAL_GetTick();
@@ -50,10 +53,25 @@ static uint8_t lcd_send_byte(uint8_t value, uint8_t rs)
     return 1;
 }
 
+static uint8_t lcd_probe(void)
+{
+    
+    static const uint8_t cand[] = { 0x21, 0x27, 0x20, 0x22, 0x23, 0x24, 0x25, 0x26,
+                                    0x3F, 0x3E, 0x3D, 0x3C, 0x3B, 0x3A, 0x39 };
+    for (uint8_t i = 0; i < sizeof cand; i++) {
+        uint16_t a = (uint16_t)(cand[i] << 1);
+        if (HAL_I2C_IsDeviceReady(&hi2c1, a, 2, LCD_TIMEOUT_MS) == HAL_OK) {
+            lcd_addr = a;
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void lcd_init(void)
 {
     lcd_wait_ms(50);                                     
-    lcd_present = (HAL_I2C_IsDeviceReady(&hi2c1, LCD_I2C_ADDR, 2, LCD_TIMEOUT_MS) == HAL_OK);
+    lcd_present = lcd_probe();
     if (!lcd_present) return;
 
     lcd_send_nibble(0x30); lcd_wait_ms(5);               
@@ -66,18 +84,26 @@ void lcd_init(void)
     lcd_send_byte(0x01, 0); lcd_wait_ms(2);              
 }
 
+uint8_t lcd_consume_reinit(void)
+{
+    uint8_t r = lcd_reinit;
+    lcd_reinit = 0;
+    return r;
+}
+
 void lcd_clear(void)
 {
     if (lcd_send_byte(0x01, 0)) {
-        lcd_wait_ms(2);                  /* lenh clear can ~1.5 ms; chi goi o cac state INIT */
+        lcd_wait_ms(2);                  
     }
 }
 
 void lcd_set_cursor(uint8_t row, uint8_t col)
 {
-    if (row > 1)  row = 1;
-    if (col > 15) col = 15;
-    lcd_send_byte((uint8_t)(0x80 | ((row ? 0x40 : 0x00) + col)), 0);
+    static const uint8_t base[4] = { 0x00, 0x40, 0x14, 0x54 };   
+    if (row > 3)  row = 3;
+    if (col > 19) col = 19;
+    lcd_send_byte((uint8_t)(0x80 | (base[row] + col)), 0);
 }
 
 void lcd_print(const char *str)
@@ -109,13 +135,22 @@ void lcd_env_task(void)
     int32_t t10, h;
 
     if (!lcd_present) {
-        if (HAL_I2C_IsDeviceReady(&hi2c1, LCD_I2C_ADDR, 1, LCD_TIMEOUT_MS) == HAL_OK) {
+        if (lcd_probe()) {
             lcd_init();
+            lcd_reinit = 1;                              /* FSM ve lai hang 0 */
             last_t10 = -9999;                            
         }
         return;
     }
     if (mode == MODE_TUNING) { last_mode = mode; return; }
+
+    if (!dht20_valid) {
+        if (mode == last_mode && last_t10 == -8888) return;
+        last_mode = mode; last_t10 = -8888;
+        lcd_set_cursor(1, 0);
+        lcd_print("T:--.-C H:--%   ");
+        return;
+    }
 
     t10 = (int32_t)(dht20_temperature * 10.0f + (dht20_temperature >= 0 ? 0.5f : -0.5f));
     h   = (int32_t)(dht20_humidity + 0.5f);
