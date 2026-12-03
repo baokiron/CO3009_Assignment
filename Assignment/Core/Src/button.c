@@ -3,7 +3,7 @@
 #include "main.h"
 
 #define BTN_ACTIVE_LEVEL    GPIO_PIN_RESET      /* pull-up: nhan = 0 */
-#define LONG_PRESS_TICKS    MS_TO_TICKS(1000)   /* ~1 s = 100 tick */
+#define LONG_PRESS_TICKS    MS_TO_TICKS(2000)   /* ~2 s = 200 tick */
 
 static GPIO_TypeDef *const BTN_PORT[NUM_BUTTONS] = {
     BTN_1_GPIO_Port, BTN_2_GPIO_Port, BTN_3_GPIO_Port, BTN_4_GPIO_Port

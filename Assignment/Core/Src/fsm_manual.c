@@ -59,6 +59,7 @@ void fsm_manual_run(void)
         traffic_set(1, LIGHT_RED);              /* an toan truoc: ca hai duong do */
         traffic_set(2, LIGHT_RED);
         manual_flush_buttons();
+        lcd_clear();                            /* xoa 4 cot cuoi con lai cua dong AUTO 20 ky tu */
         manual_apply(MAN_RED1_GREEN2);
         break;
 
@@ -66,6 +67,9 @@ void fsm_manual_run(void)
     case MAN_RED1_AMBER2:
     case MAN_GREEN1_RED2:
     case MAN_AMBER1_RED2:
+        if (lcd_consume_reinit()) {
+            manual_apply(status);               /* LCD vua init lai: ve lai dong 0 */
+        }
         if (isButtonPressed(BTN_MODE)) {
             mode   = MODE_TUNING;
             status = TUNE_INIT;                 /* TUNE_INIT dat hai duong ve do */
